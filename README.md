@@ -4,6 +4,8 @@
 
 > Status: research prototype, under active development. Tested on Windows + NVIDIA GPU (RTX 4070 Ti).
 
+![The osvcut studio: a raw .OSV clip stitched live in the browser, with the motion timeline, suggested segments and a minimap of the full panorama](docs/img/studio.jpg)
+
 ## Why
 
 I had eight hours of 360° trip footage and wanted Claude Code to edit it. It couldn't, for three reasons:
@@ -12,7 +14,15 @@ I had eight hours of 360° trip footage and wanted Claude Code to edit it. It co
 2. **The stitch.** The two lenses have to be joined into one sphere, and the seam between them is where 360 footage usually looks bad.
 3. **The view.** A model can't watch a 360° video. It needs a representation it can reason over, with times and directions it can refer back to.
 
+![Two frames of a clip_overview contact sheet: levelled 360° panoramas with yaw ticks along the top, the time in red, and the lens seam drawn as a thin red line](docs/img/contact_sheet.jpg)
+
+*What the agent sees instead of video: part of a `clip_overview` contact sheet. Yaw ticks let it name a direction; the red line is the lens seam, so it can keep subjects off it.*
+
 DJI Studio and plug-ins such as OpenOSV are GUI-first. osvcut is a plain-file pipeline instead (OSV in, a JSON spec, MP4 out), so an agent can drive every step.
+
+![One 360° frame rendered through three virtual cameras: a 16:9 wide shot, a 9:16 vertical shot and a little planet](docs/img/reframe.jpg)
+
+*One frame, three cameras. Each is a direction, a field of view and an aspect ratio in the JSON spec; bystanders are blurred.*
 
 ## Highlights
 
@@ -23,6 +33,10 @@ DJI Studio and plug-ins such as OpenOSV are GUI-first. osvcut is a plain-file pi
 | **Honest caveat** | In a blind study the flow seam and the cut were indistinguishable on 32 of 33 still pairs; both clearly beat feathering ([E58](docs/RESEARCH_LOG.md)). A video round is collecting votes (E59) |
 | **Speed** | 10 s preview 39.8 s → 10.9 s; 1080p reframed export 14.6 → 35.7 fps (vs. osvcut's own first working version, same GPU) |
 | **Real data** | Developed and measured on 239 clips, 432 GB, 8.1 h of footage. 62 logged experiments, negative results included |
+
+![The same frame at the lens seam rendered three ways: the feathered blend doubles the railing post and the palm trees behind it; the min-difference cut and the flow seam are both clean](docs/img/seam_compare.jpg)
+
+*One frame, a 24°-wide strip across the lens seam, three methods. A near railing in front of a far background is the hard case: feathering ghosts it, while the cut and the flow seam hold up. On a still like this the last two look alike, which is what the blind study found.*
 
 ![Across-seam disparity before and after the stream-scale fix: the old scale offsets the two lenses by 2.3–3.6° all around the seam ring; with W/3840 the offset is near zero](docs/img/scale_fix.png)
 
@@ -39,6 +53,10 @@ DJI Studio and plug-ins such as OpenOSV are GUI-first. osvcut is a plain-file pi
    (MCP)     views at any time × direction,
              transcripts, motion curve
 ```
+
+![A raw .OSV frame, two fisheye images side by side, and the same frame stitched and levelled into one equirectangular panorama](docs/img/pipeline.jpg)
+
+*Input and output of the stitch for one frame (bystanders blurred).*
 
 - **Format.** OSV is ordinary ISO-BMFF; ffmpeg reads it directly. `djmd.py` is a schema-free protobuf decoder for the metadata track.
 - **Stitch.** Calibrated dual-fisheye → equirect on the GPU. Both lenses are half-aligned with optical flow, then joined along a minimum-disagreement closed path (DP), with exposure matched per direction in linear light.
@@ -132,6 +150,10 @@ Optional: `spherical` (with `proj: equirect`: tag the MP4 as 360 video for YouTu
 ![Lens disagreement per seam bin against parallax: the cut rises from 0.014 to 0.077, the flow seam stays at or below 0.040](docs/img/cd_parallax.png)
 
 The flow seam's advantage grows with parallax (CD ratio to the cut 0.76 → 0.42 from zero to ~0.9°). The cut keeps slightly crisper edges; in the blind study (E58) neither difference was visible in stills.
+
+![Five more frames at the lens seam, each rendered with a feathered blend, a min-difference cut and the flow seam: arcade cabinets, floor tiles, pines against a wall, tree trunks, traffic cones at night](docs/img/seam_gallery.jpg)
+
+*Five more seam crops from five clips (24° field of view each). Feathering doubles signs, tile lines and trunks. The cut removes the ghost but can leave a break (the “CHRONO” sign, the pine); the flow seam aligns the two lenses before joining them.*
 
 ### Speed (RTX 4070 Ti; "before" is osvcut's own first working version)
 
